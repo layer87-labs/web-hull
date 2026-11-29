@@ -1,0 +1,2 @@
+# Treat a "!" or BREAKING CHANGE marker in a commit as a major change.
+breaking_markers: major
