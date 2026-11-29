@@ -15,7 +15,7 @@ func TestTextShielder_GeneratePNG(t *testing.T) {
 		name string
 		text string
 	}{
-		{"single line", "kontakt@layer87.de"},
+		{"single line", "user@example.com"},
 		{"multi line", "Layer87\nMusterstrasse 1\n12345 Musterstadt"},
 		{"with empty lines", "Line 1\n\nLine 3"},
 	}
@@ -48,7 +48,7 @@ func TestTextShielder_GeneratePNG(t *testing.T) {
 
 func TestTextShielder_Deterministic(t *testing.T) {
 	ts := security.NewTextShielder()
-	text := "kontakt@layer87.de"
+	text := "user@example.com"
 
 	var buf1, buf2 bytes.Buffer
 	if err := ts.GeneratePNG(&buf1, text); err != nil {
@@ -64,8 +64,8 @@ func TestTextShielder_Deterministic(t *testing.T) {
 }
 
 func TestHash(t *testing.T) {
-	h1 := security.Hash("kontakt@layer87.de")
-	h2 := security.Hash("kontakt@layer87.de")
+	h1 := security.Hash("user@example.com")
+	h2 := security.Hash("user@example.com")
 	h3 := security.Hash("other@example.com")
 
 	if h1 != h2 {
