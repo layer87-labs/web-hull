@@ -215,7 +215,7 @@ func validateManifest(m *Manifest, path string) error {
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
 		return fmt.Errorf("%s: source.url must be an absolute http(s) URL, got %q", path, m.Source.URL)
 	}
-	if strings.Contains(strings.TrimPrefix(strings.TrimPrefix(m.Source.URL, "https://"), "http://"), "//") {
+	if strings.Contains(u.Path, "//") {
 		return fmt.Errorf("%s: source.url %q has an empty path segment — is a required ${VAR} unset?", path, m.Source.URL)
 	}
 	if len(m.Select.Fields) == 0 {
