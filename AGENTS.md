@@ -14,8 +14,8 @@ It is a developer framework: YAML defines structure, HTML fragments define conte
 the binary handles everything else (routing, templating, i18n, forms, analytics, consent,
 gate, SEO, minification, cache-busting, health).
 
-The published image (`cr.layer87.de/layer87/webhull`) is the base image that consumer
-repos (e.g. `website`) build their container images `FROM`.
+The published image (`ghcr.io/layer87-labs/webhull`) is the base image that consuming
+projects build their own container images `FROM`.
 
 ---
 
@@ -53,7 +53,7 @@ internal/
     seo/                 # Sitemap, robots.txt, meta tags, hreflang, copyright
     security/            # Security headers middleware, BotDetector, rate limiter
     assets/              # Cache-busting: content-hash appended to static asset URLs
-    gate/                # Whole-site HMAC cookie gate + /arcon/* gate (independent)
+    gate/                # Whole-site HMAC cookie gate + optional path-prefix gate (independent)
     plugin/              # Declarative data-source plugins: HTTP fetch → allowlist → render → inject
     middleware/          # Cache, Gzip, Logging Gin middleware
 
@@ -82,17 +82,14 @@ docs/webhull/
   features/              # Analytics, contact form, access gate
   reference/             # Configuration, env vars, CLI, deployment
 
-.layer87/
-  pipeline.yml           # Dagger NER pipeline config (Go build + container + Helm)
-
 .github/workflows/
-  build.yml              # PR preview (Go build + test + container)
-  release.yml            # Release (relctl → Dagger → cr.layer87.de)
-  cleanup.yml            # PR cleanup (delete preview image)
+  ci.yaml                # Pull requests: build, test, container
+  release.yaml           # Release on push to main
+  stale.yaml             # Stale issue handling
 
 Makefile                 # All dev targets (see Development workflow)
-go.mod                   # Module: github.com/Layer87/webhull
-renovate.json            # Dependency tracking (cr.layer87.de registry)
+go.mod                   # Module: github.com/layer87-labs/webhull
+renovate.json            # Dependency tracking
 ```
 
 ---
@@ -121,7 +118,7 @@ cmd.Run()
         ├── forms.Service         — validation → spam → SMTP → auto-reply
         ├── analytics.Service     — consent-gated multi-provider dispatch
         ├── gate.Service          — optional: whole-site HMAC cookie gate
-        └── gate.Service          — optional: /arcon/* HMAC cookie gate
+        └── gate.Service          — optional: HMAC cookie gate for one path prefix (`arconGate` config key)
 ```
 
 **Request lifecycle:**
@@ -133,7 +130,7 @@ cmd.Run()
 
 ## Split config model (production)
 
-Web-core accepts two config flags:
+webhull accepts two config flags:
 
 ```bash
 webhull -config deploy/config.yaml -pages site/pages.yaml
@@ -303,7 +300,7 @@ The health server runs independently of Gin — it stays up even if the main ser
 
 - **Security headers** set on every response via `security.BotDetector` middleware; CSP is Plausible-aware
 - **Gate**: whole-site HMAC-SHA256 signed cookie; `ConstantTimeCompare` for timing-attack resistance
-- **ArconGate**: independent HMAC gate for `/arcon/*` path only
+- **Path gate** (`arconGate` config key, the name is historical): optional HMAC gate protecting one path prefix, independent of the whole-site gate
 - **Rate limiter**: 3 attempts / 15 min / IP (in-memory); used by gate login and contact form
 - **Gate secret** must be ≥ 32 chars; inject via `${GATE_SECRET}` — never hardcode
 - **Plugins**: declarative only, no code execution; `source.headers` values, and
@@ -331,22 +328,14 @@ make container    # Build container image from deploy/Containerfile
 
 ---
 
-## CI/CD pipeline
+## CI/CD
 
 | Workflow | Trigger | Action |
 |---|---|---|
-| `build.yml` | PR → `main` | Go build + audit + test + container → preview image |
-| `release.yml` | Push to `main` | relctl creates release → Dagger: build + push + Helm OCI chart |
-| `cleanup.yml` | PR closed | Preview image deleted from registry |
+| `ci.yaml` | Pull request | Go build, audit, tests, container build |
+| `release.yaml` | Push to `main` | Creates a release and publishes the container image and Helm chart |
 
-**Registry:** `cr.layer87.de/layer87` (container image), `cr.layer87.de/layer87-charts` (Helm chart OCI).  
-No other registry is used. `ghcr.io` is not used.
-
-**Pipeline config:** `.layer87/pipeline.yml` — read by the Dagger NER pipeline.  
-Includes: Go build config, container config, Helm chart config.
-
-**Self-hosted runner:** `arc-runner-layer87`  
-**Reusable workflows:** `Layer87/git-workflows@main`
+Pull requests must pass CI before merge. See `.github/workflows/` for details.
 
 ---
 
@@ -363,6 +352,6 @@ Includes: Go build config, container config, Helm chart config.
 - **`_templ.go` files are committed** — run `make generate` locally after any `.templ` edit
 - **No CGO** — `CGO_ENABLED=0`; binary runs in `chainguard/static` (distroless, no shell)
 - **Split config is the production model** — `deploy/config.yaml` via Helm ConfigMap, `pages.yaml` baked into consumer image
-- **Module path:** `github.com/Layer87/webhull` (public module, private build registry)
+- **Module path:** `github.com/layer87-labs/webhull`
 - **`examples/` is in the container context** — example content is included in the built image
 - **Secrets at runtime only** — SMTP, gate secret, and other credentials via `${VAR}` expansion — never committed

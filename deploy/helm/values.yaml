@@ -33,7 +33,7 @@ tolerations: []
 affinity: {}
 
 image:
-  repository: ghcr.io/layer87/webhull
+  repository: ghcr.io/layer87-labs/webhull
   tag: ""          # defaults to .Chart.AppVersion
   pullPolicy: Always
 

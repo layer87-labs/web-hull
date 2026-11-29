@@ -10,7 +10,7 @@ title: Deployment
 webhull is distributed as a container image built on [Chainguard's distroless static base](https://github.com/chainguard-images/images/tree/main/images/static). The image contains only the compiled binary — no shell, no package manager, no OS utilities.
 
 ```dockerfile
-FROM cr.layer87.de/layer87/webhull:1.2.3
+FROM ghcr.io/layer87-labs/webhull:1.2.3
 
 # Copy your site structure and content into the image
 COPY site/pages.yaml /app/pages.yaml
@@ -25,7 +25,7 @@ The binary inside the image expects:
 ### Containerfile example
 
 ```dockerfile
-FROM cr.layer87.de/layer87/webhull:1.2.3
+FROM ghcr.io/layer87-labs/webhull:1.2.3
 
 WORKDIR /app
 
@@ -125,7 +125,7 @@ helm install my-site deploy/helm/ \
 frontend:
   enabled: true
   image:
-    repository: cr.layer87.de/layer87/webhull
+    repository: ghcr.io/layer87-labs/webhull
     tag: "1.2.3"
     pullPolicy: Always
   replicas: 1
