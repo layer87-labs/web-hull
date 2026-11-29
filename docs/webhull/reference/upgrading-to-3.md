@@ -7,6 +7,8 @@ title: Upgrading to 3.0
 
 webhull 3.0 replaces the `arconGate` configuration block with `pathGate`. The old block protected a fixed `/arcon` prefix; the new one protects a prefix you choose. Sites that do not use `arconGate` need no change.
 
+Release 2.1.0 contains the same change by mistake (the release tooling did not read the breaking-change marker). Skip it and upgrade to 3.0.0.
+
 A configuration that still contains `arconGate` is rejected at startup, so a leftover block can never leave a path unprotected without notice.
 
 ## Migrate the configuration
