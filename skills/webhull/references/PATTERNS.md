@@ -170,7 +170,7 @@ content/de/
 
 ## Pattern 2 — Single-Page Product Launch
 
-**Based on:** ARCON (single-page landing, anchor nav, early-access form)  
+**Based on:** a product site (single-page landing, anchor nav, early-access form)  
 **Use when:** Product launch, startup pitch, waitlist, minimal pages
 
 ### pages.yaml (key differences)
@@ -260,7 +260,7 @@ startPage: true
 
 ## Pattern 3 — Creative Portfolio
 
-**Based on:** Studio OptiMayS (single-page, imagery-heavy, storytelling)  
+**Based on:** a single-page studio site (single-page, imagery-heavy, storytelling)  
 **Use when:** Creative studio, photographer, designer portfolio
 
 ### pages.yaml (key differences)

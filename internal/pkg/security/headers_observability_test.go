@@ -57,18 +57,18 @@ func TestBuildCSPReportURI(t *testing.T) {
 	}
 }
 
-// The ARCON policy is a separate code path and has silently drifted from the
+// The path gate policy is a separate code path and has silently drifted from the
 // default one before; it gets the same treatment.
-func TestBuildArconCSPCarriesReportURI(t *testing.T) {
-	got := buildArconCSP(SecurityHeadersConfig{
+func TestBuildPathGateCSPCarriesReportURI(t *testing.T) {
+	got := buildPathGateCSP(SecurityHeadersConfig{
 		CSPReportURI:        "/csp",
 		ErrorTrackingOrigin: "https://glitchtip.example",
 	})
 	if !contains(got, "report-uri /csp") {
-		t.Errorf("arcon CSP lost the report-uri: %q", got)
+		t.Errorf("path gate CSP lost the report-uri: %q", got)
 	}
 	if !contains(got, "connect-src 'self' https://glitchtip.example") {
-		t.Errorf("arcon CSP does not allow the error tracker: %q", got)
+		t.Errorf("path gate CSP does not allow the error tracker: %q", got)
 	}
 }
 

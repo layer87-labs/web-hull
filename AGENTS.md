@@ -136,7 +136,7 @@ cmd.Run()
         ├── forms.Service         — validation → spam → SMTP → auto-reply
         ├── analytics.Service     — consent-gated multi-provider dispatch
         ├── gate.Service          — optional: whole-site HMAC cookie gate
-        └── gate.Service          — optional: HMAC cookie gate for one path prefix (`arconGate` config key)
+        └── gate.Service          — optional: HMAC cookie gate for one path prefix (`pathGate` config key)
 ```
 
 **Request lifecycle:**
@@ -156,7 +156,7 @@ webhull -config deploy/config.yaml -pages site/pages.yaml
 
 | Flag | File | Contains | Deployment model |
 |---|---|---|---|
-| `-config` | `deploy/config.yaml` | `server`, `health`, `mail`, `analytics`, `consent`, `seo`, `gate`, `arconGate` | Helm ConfigMap — differs per environment |
+| `-config` | `deploy/config.yaml` | `server`, `health`, `mail`, `analytics`, `consent`, `seo`, `gate`, `pathGate` | Helm ConfigMap — differs per environment |
 | `-pages` | `pages.yaml` | `site`, `i18n`, `navigation`, `ui`, `contentDir`, `contact`, `pages` | Baked into consumer container image |
 
 Paths (e.g. `contentDir`, `staticDir`, `mail.templates[].bodyFile`) resolve **relative to
@@ -318,7 +318,7 @@ The health server runs independently of Gin — it stays up even if the main ser
 
 - **Security headers** set on every response via `security.BotDetector` middleware; CSP is Plausible-aware
 - **Gate**: whole-site HMAC-SHA256 signed cookie; `ConstantTimeCompare` for timing-attack resistance
-- **Path gate** (`arconGate` config key, the name is historical): optional HMAC gate protecting one path prefix, independent of the whole-site gate
+- **Path gate** (`pathGate` config key): optional HMAC gate protecting one configurable path prefix, independent of the whole-site gate
 - **Rate limiter**: 3 attempts / 15 min / IP (in-memory); used by gate login and contact form
 - **Gate secret** must be ≥ 32 chars; inject via `${GATE_SECRET}` — never hardcode
 - **Plugins**: declarative only, no code execution; `source.headers` values, and

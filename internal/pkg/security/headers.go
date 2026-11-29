@@ -16,11 +16,11 @@ type SecurityHeadersConfig struct {
 	// If non-empty, the host is added to script-src and connect-src.
 	PlausibleBaseURL string
 
-	// ArconPathPrefix, when non-empty, applies a relaxed CSP for requests whose
-	// path starts with this prefix (e.g. "/arcon"). The relaxed policy allows
-	// inline scripts, inline styles, Google Fonts, and data URIs needed by the
-	// ARCON experience pages.
-	ArconPathPrefix string
+	// PathGatePrefix, when non-empty, applies a relaxed CSP for requests whose
+	// path starts with this prefix (e.g. "/members"). The relaxed policy allows
+	// inline scripts, inline styles, Google Fonts, and data URIs needed by
+	// self-contained HTML pages served from the path gate content directory.
+	PathGatePrefix string
 
 	// ExtraImgSrc lists additional origins allowed in img-src, e.g. a
 	// plugin's CDN host for externally-sourced images.
@@ -58,7 +58,7 @@ type SecurityHeadersConfig struct {
 func SecurityHeadersMiddleware(cfg SecurityHeadersConfig) gin.HandlerFunc {
 	// Pre-build CSPs at init time (static per config).
 	csp := buildCSP(cfg)
-	arconCSP := buildArconCSP(cfg)
+	pathGateCSP := buildPathGateCSP(cfg)
 
 	cspHeader := "Content-Security-Policy"
 	if cfg.CSPReportOnly {
@@ -77,9 +77,9 @@ func SecurityHeadersMiddleware(cfg SecurityHeadersConfig) gin.HandlerFunc {
 			c.Header("Strict-Transport-Security", hsts)
 		}
 
-		// Use relaxed CSP for the ARCON experience path (inline scripts + Google Fonts).
-		if cfg.ArconPathPrefix != "" && strings.HasPrefix(c.Request.URL.Path, cfg.ArconPathPrefix) {
-			c.Header(cspHeader, arconCSP)
+		// Use relaxed CSP for the path gate content (inline scripts + Google Fonts).
+		if cfg.PathGatePrefix != "" && pathHasPrefix(c.Request.URL.Path, cfg.PathGatePrefix) {
+			c.Header(cspHeader, pathGateCSP)
 		} else {
 			c.Header(cspHeader, csp)
 		}
@@ -159,10 +159,16 @@ func buildHSTS(cfg SecurityHeadersConfig) string {
 	return v
 }
 
-// buildArconCSP constructs the relaxed CSP used for the ARCON experience pages.
-// These pages use inline scripts (canvas animations), inline event handlers,
+// pathHasPrefix reports whether path equals prefix or lives beneath it, so
+// "/members" matches "/members/x" but not "/membership".
+func pathHasPrefix(path, prefix string) bool {
+	return path == prefix || strings.HasPrefix(path, prefix+"/")
+}
+
+// buildPathGateCSP constructs the relaxed CSP used for the path gate content.
+// Such pages may use inline scripts (canvas animations), inline event handlers,
 // and Google Fonts — none of which are compatible with a strict CSP.
-func buildArconCSP(cfg SecurityHeadersConfig) string {
+func buildPathGateCSP(cfg SecurityHeadersConfig) string {
 	scriptSrc := "'self' 'unsafe-inline'"
 	connectSrc := "'self'"
 	if cfg.ErrorTrackingOrigin != "" {

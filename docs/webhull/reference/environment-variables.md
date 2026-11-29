@@ -31,7 +31,7 @@ Expansion happens before YAML parsing — the binary never sees raw variable nam
 | `SMTP_PASSWORD` | `mail.password` | — | SMTP auth password. |
 | `SMTP_FROM` | `mail.from` | — | Sender email address. |
 | `GATE_SECRET` | `gate.cookieSecret` | — | HMAC-SHA256 signing key for the site gate. Min 32 chars. **Never hardcode.** |
-| `ARCON_GATE_SECRET` | `arconGate.cookieSecret` | — | HMAC-SHA256 signing key for the arcon gate. Min 32 chars. **Never hardcode.** |
+| `PATH_GATE_SECRET` | `pathGate.cookieSecret` | — | HMAC-SHA256 signing key for the path gate. Min 32 chars. **Never hardcode.** |
 | `PLAUSIBLE_BASE_URL` | `analytics.plausible.baseURL` | — | Plausible server URL (self-hosted or `https://plausible.io`). |
 | `PLAUSIBLE_DOMAIN` | `analytics.plausible.domain` | — | Plausible site domain for `data-domain` attribute. |
 | `COLLECTOR_ENDPOINT` | `analytics.collector.endpoint` | — | Custom analytics collector HTTP endpoint. |

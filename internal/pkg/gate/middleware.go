@@ -9,7 +9,7 @@ import (
 
 // Middleware returns a Gin middleware that enforces gate authentication.
 //
-// loginPath is the URL of the gate login page (e.g. "/gate" or "/arcon/gate").
+// loginPath is the URL of the gate login page (e.g. "/gate" or "/members/gate").
 // If the request carries a valid session cookie, the request proceeds normally.
 // Otherwise the client is redirected to loginPath with the original request URI
 // preserved as the ?redirect= query parameter so the user lands at their

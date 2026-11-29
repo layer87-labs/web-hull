@@ -55,14 +55,14 @@ type Server struct {
 	Bot        *security.BotDetector
 	Assets     *assets.Service
 	Gate       *gate.Service   // nil when gate is disabled
-	ArconGate  *gate.Service   // nil when arcon gate is disabled
+	PathGate   *gate.Service   // nil when the path gate is disabled
 	Plugins    *plugin.Service // nil when no plugins are configured
 
 	// gateLimiter is a dedicated rate limiter for /gate POST submissions.
 	gateLimiter *security.RateLimiter
 
-	// arconGateLimiter is a dedicated rate limiter for /arcon/gate POST submissions.
-	arconGateLimiter *security.RateLimiter
+	// pathGateLimiter is a dedicated rate limiter for <pathPrefix>/gate POST submissions.
+	pathGateLimiter *security.RateLimiter
 
 	// healthStartedAt is used for simple uptime metrics on the health server.
 	healthStartedAt time.Time
@@ -170,7 +170,15 @@ func (s *Server) initServices() error {
 
 	// Redirects — validated against the final slug set and the built-in
 	// routes so a misconfigured redirect fails at startup, not in production.
-	s.Redirects, err = redirects.NewService(s.cfg.Redirects, reservedPaths, s.Pages.Slugs())
+	reserved := reservedPaths(s.cfg)
+	if prefix := s.cfg.PathGate.PathPrefix; prefix != "" {
+		for _, slug := range s.Pages.Slugs() {
+			if p := "/" + slug; p == prefix || strings.HasPrefix(p, prefix+"/") {
+				return fmt.Errorf("pathGate.pathPrefix %q collides with the page slug %q", prefix, slug)
+			}
+		}
+	}
+	s.Redirects, err = redirects.NewService(s.cfg.Redirects, reserved, s.Pages.Slugs())
 	if err != nil {
 		return fmt.Errorf("redirects: %w", err)
 	}
@@ -241,18 +249,18 @@ func (s *Server) initServices() error {
 		}, s.logger)
 	}
 
-	// Arcon Gate (optional) — protects only /arcon/*
-	if s.cfg.ArconGate.Enabled {
+	// Path gate (optional) — protects only <pathPrefix>/*
+	if s.cfg.PathGate.Enabled {
 		isProduction := s.cfg.Server.Environment == "production"
-		arconGateCfg := config.GateConfig{
+		pathGateCfg := config.GateConfig{
 			Enabled:      true,
-			CookieName:   s.cfg.ArconGate.CookieName,
-			CookieMaxAge: s.cfg.ArconGate.CookieMaxAge,
-			CookieSecret: s.cfg.ArconGate.CookieSecret,
-			Codes:        s.cfg.ArconGate.Codes,
+			CookieName:   s.cfg.PathGate.CookieName,
+			CookieMaxAge: s.cfg.PathGate.CookieMaxAge,
+			CookieSecret: s.cfg.PathGate.CookieSecret,
+			Codes:        s.cfg.PathGate.Codes,
 		}
-		s.ArconGate = gate.NewService(arconGateCfg, s.logger, isProduction)
-		s.arconGateLimiter = security.NewRateLimiter(security.RateLimitConfig{
+		s.PathGate = gate.NewService(pathGateCfg, s.logger, isProduction)
+		s.pathGateLimiter = security.NewRateLimiter(security.RateLimitConfig{
 			Limit:       3,
 			Window:      15 * time.Minute,
 			CleanupTick: 5 * time.Minute,
@@ -262,18 +270,15 @@ func (s *Server) initServices() error {
 	return nil
 }
 
-// reservedPaths are the paths owned by built-in routes. A configured redirect
-// may neither equal one of them nor live beneath one — keep this list in sync
-// with setupRoutes.
-var reservedPaths = []string{
-	"/static",
-	"/api",
-	"/health",
-	"/sitemap.xml",
-	"/robots.txt",
-	"/gate",
-	"/arcon",
-	"/js/script.js",
+// reservedPaths returns the paths owned by routes: the built-in ones plus the
+// path gate prefix. A configured redirect may neither equal one of them nor
+// live beneath one — keep config.BuiltInPaths in sync with setupRoutes.
+func reservedPaths(cfg *config.SiteConfig) []string {
+	paths := append([]string{}, config.BuiltInPaths...)
+	if cfg.PathGate.PathPrefix != "" {
+		paths = append(paths, cfg.PathGate.PathPrefix)
+	}
+	return paths
 }
 
 // mergeContentPages merges content-loaded pages into the base slice (from pages.yaml).
@@ -375,8 +380,8 @@ func (s *Server) setupMiddleware() {
 	if s.cfg.Analytics.Plausible != nil && s.cfg.Analytics.Plausible.Enabled {
 		secCfg.PlausibleBaseURL = s.cfg.Analytics.Plausible.BaseURL
 	}
-	if s.cfg.ArconGate.ContentDir != "" {
-		secCfg.ArconPathPrefix = "/arcon"
+	if s.cfg.PathGate.ContentDir != "" {
+		secCfg.PathGatePrefix = s.cfg.PathGate.PathPrefix
 	}
 	if s.Plugins != nil {
 		secCfg.ExtraImgSrc = s.Plugins.ImgSrcHosts()
@@ -463,24 +468,24 @@ func (s *Server) setupRoutes() {
 		s.router.POST("/gate", s.handleGateSubmit())
 	}
 
-	// Arcon content routes.
+	// Path gate content routes.
 	// When gate is enabled: gate login + protected content.
 	// When gate is disabled but contentDir is set: public content serving.
-	if s.ArconGate != nil {
-		arconGroup := s.router.Group("/arcon")
-		arconGroup.POST("/gate", s.handleArconGateSubmit())
-		arconGroup.GET("/*filepath", s.handleArconGateOrContent())
-		arconGroup.HEAD("/*filepath", s.handleArconGateOrContent())
-	} else if s.cfg.ArconGate.ContentDir != "" {
-		// No gate — serve arcon content publicly as static files.
-		fs := http.FileServer(http.Dir(s.cfg.ArconGate.ContentDir))
-		serveArcon := func(c *gin.Context) {
+	if s.PathGate != nil {
+		pathGroup := s.router.Group(s.cfg.PathGate.PathPrefix)
+		pathGroup.POST("/gate", s.handlePathGateSubmit())
+		pathGroup.GET("/*filepath", s.handlePathGateOrContent())
+		pathGroup.HEAD("/*filepath", s.handlePathGateOrContent())
+	} else if s.cfg.PathGate.ContentDir != "" {
+		// No gate — serve the content publicly as static files.
+		fs := http.FileServer(http.Dir(s.cfg.PathGate.ContentDir))
+		servePath := func(c *gin.Context) {
 			c.Request.URL.Path = c.Param("filepath")
 			fs.ServeHTTP(c.Writer, c.Request)
 		}
-		arconGroup := s.router.Group("/arcon")
-		arconGroup.GET("/*filepath", serveArcon)
-		arconGroup.HEAD("/*filepath", serveArcon)
+		pathGroup := s.router.Group(s.cfg.PathGate.PathPrefix)
+		pathGroup.GET("/*filepath", servePath)
+		pathGroup.HEAD("/*filepath", servePath)
 	}
 
 	// --- Protected routes (wrapped in GateMiddleware when gate is active) ---

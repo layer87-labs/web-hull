@@ -78,25 +78,26 @@ type SiteConfig struct {
 	//         label: "Partner XYZ GmbH"
 	Gate GateConfig `yaml:"gate"`
 
-	// ArconGate (optional) — protects the /arcon/* path behind a code-based login.
+	// PathGate (optional) — protects one path prefix behind a code-based login.
 	// Independent of the global Gate: the rest of the site stays public.
-	// ContentDir is the directory (relative to the config file) whose files are
-	// served under /arcon/. Omitting contentDir disables file serving even when
-	// enabled=true.
+	// PathPrefix is the protected URL prefix. ContentDir is the directory
+	// (relative to the config file) whose files are served beneath it. Omitting
+	// contentDir disables file serving even when enabled=true.
 	//
 	// Example site.yaml configuration:
 	//
-	//   arconGate:
+	//   pathGate:
 	//     enabled: true
-	//     contentDir: "arcon"
-	//     cookieSecret: "${ARCON_GATE_SECRET}"
-	//     cookieName: "arcon_session"
+	//     pathPrefix: "/members"
+	//     contentDir: "members"
+	//     cookieSecret: "${PATH_GATE_SECRET}"
+	//     cookieName: "path_gate_session"
 	//     cookieMaxAge: 8h
-	//     title: "ARCON – Layer87"
+	//     title: "Members area"
 	//     codes:
 	//       - code: "cedar-frost-9"
-	//         label: "Demo Interessent"
-	ArconGate ArconGateConfig `yaml:"arconGate"`
+	//         label: "Demo visitor"
+	PathGate PathGateConfig `yaml:"pathGate"`
 }
 
 // SiteIdentity defines the website's identity.
@@ -545,28 +546,33 @@ type GateCode struct {
 	Label string `yaml:"label"`
 }
 
-// ArconGateConfig configures the optional ARCON experience gate that protects
-// only the /arcon/* path. The rest of the site remains fully public.
-type ArconGateConfig struct {
-	// Enabled activates the arcon gate. Default: false.
+// PathGateConfig configures the optional gate that protects one path prefix
+// (for example "/members"). The rest of the site remains fully public.
+type PathGateConfig struct {
+	// Enabled activates the path gate. Default: false.
 	Enabled bool `yaml:"enabled"`
 
-	// ContentDir is the directory containing the ARCON HTML experience files.
+	// PathPrefix is the protected URL prefix, e.g. "/members". It must start
+	// with "/", must not end with "/" and must not be a built-in route.
+	// Required when enabled=true or contentDir is set.
+	PathPrefix string `yaml:"pathPrefix"`
+
+	// ContentDir is the directory containing the HTML files to protect.
 	// Resolved relative to the config file's directory.
-	// Files are served at /arcon/<file>.
+	// Files are served at <pathPrefix>/<file>.
 	ContentDir string `yaml:"contentDir"`
 
-	// Title is shown in the gate page browser title. Default: "ARCON – Access".
+	// Title is shown in the gate page browser title. Default: "<site name> – Access".
 	Title string `yaml:"title"`
 
-	// CookieName is the name of the arcon session cookie. Default: "arcon_session".
+	// CookieName is the name of the session cookie. Default: "path_gate_session".
 	CookieName string `yaml:"cookieName"`
 
-	// CookieMaxAge is the arcon session lifetime. Default: 8h.
+	// CookieMaxAge is the session lifetime. Default: 8h.
 	CookieMaxAge time.Duration `yaml:"cookieMaxAge"`
 
 	// CookieSecret is the HMAC-SHA256 signing key. Required when enabled=true.
-	// Use ${ARCON_GATE_SECRET} to inject via environment variable.
+	// Use ${PATH_GATE_SECRET} to inject via environment variable.
 	CookieSecret string `yaml:"cookieSecret"`
 
 	// Codes is the list of valid plaintext access codes.
