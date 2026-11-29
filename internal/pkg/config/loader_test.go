@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -464,5 +465,90 @@ redirects:
 	}
 	if cfg.Redirects[1].Status != 302 {
 		t.Errorf("redirects[1].Status = %d, want 302", cfg.Redirects[1].Status)
+	}
+}
+
+const pathGateBase = `
+site:
+  name: "TestSite"
+  baseURL: "https://example.com"
+pages:
+  - id: "home"
+    template: "home"
+    i18n:
+      de:
+        slug: "start"
+        title: "Start"
+        description: "Desc"
+`
+
+func TestParse_PathGate(t *testing.T) {
+	cfg, err := Parse([]byte(pathGateBase + `
+pathGate:
+  enabled: true
+  pathPrefix: "/members"
+  contentDir: "members"
+  cookieSecret: "0123456789abcdef0123456789abcdef"
+  codes:
+    - code: "cedar-frost-9"
+`))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if cfg.PathGate.PathPrefix != "/members" {
+		t.Errorf("pathPrefix = %q, want /members", cfg.PathGate.PathPrefix)
+	}
+	if cfg.PathGate.CookieName != "path_gate_session" {
+		t.Errorf("cookieName default = %q, want path_gate_session", cfg.PathGate.CookieName)
+	}
+	if cfg.PathGate.CookieMaxAge != 8*time.Hour {
+		t.Errorf("cookieMaxAge default = %v, want 8h", cfg.PathGate.CookieMaxAge)
+	}
+}
+
+func TestParse_PathGateInvalidPrefix(t *testing.T) {
+	cases := map[string]string{
+		"missing":          "",
+		"root":             "/",
+		"no leading slash": "members",
+		"trailing slash":   "/members/",
+		"wildcard":         "/mem*bers",
+		"parent segment":   "/a/../b",
+		"built-in":         "/static",
+		"beneath built-in": "/api/v1",
+		"gate route":       "/gate",
+	}
+	for name, prefix := range cases {
+		t.Run(name, func(t *testing.T) {
+			_, err := Parse([]byte(pathGateBase + `
+pathGate:
+  enabled: true
+  pathPrefix: "` + prefix + `"
+  contentDir: "members"
+  cookieSecret: "0123456789abcdef0123456789abcdef"
+  codes:
+    - code: "cedar-frost-9"
+`))
+			if err == nil {
+				t.Fatalf("pathPrefix %q: expected a validation error, got nil", prefix)
+			}
+			if !strings.Contains(err.Error(), "pathGate.pathPrefix") {
+				t.Errorf("error = %q, want it to name pathGate.pathPrefix", err.Error())
+			}
+		})
+	}
+}
+
+func TestParse_LegacyArconGateKeyIsRejected(t *testing.T) {
+	_, err := Parse([]byte(pathGateBase + `
+arconGate:
+  enabled: true
+  contentDir: "arcon"
+`))
+	if err == nil {
+		t.Fatal("expected an error for the removed arconGate key, got nil")
+	}
+	if !strings.Contains(err.Error(), "pathGate") {
+		t.Errorf("error = %q, want a hint to rename the key to pathGate", err.Error())
 	}
 }

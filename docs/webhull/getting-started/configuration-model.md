@@ -75,10 +75,10 @@ These fields are auto-derived from `site.baseURL` when not explicitly set:
 
 | Field | Derived from | Example |
 |-------|-------------|---------|
-| `analytics.plausible.domain` | `site.baseURL` hostname | `studio-optimays.de` |
-| `mail.from` | `noreply@` + hostname | `noreply@studio-optimays.de` |
-| `mail.fromName` | `site.name` | `Studio OptiMayS` |
-| `health.serviceName` | hostname (dots → dashes) | `studio-optimays-de` |
+| `analytics.plausible.domain` | `site.baseURL` hostname | `example.com` |
+| `mail.from` | `noreply@` + hostname | `noreply@example.com` |
+| `mail.fromName` | `site.name` | `Example Studio` |
+| `health.serviceName` | hostname (dots → dashes) | `example-com` |
 
 All auto-derived values can be overridden in either config file.
 
@@ -119,7 +119,7 @@ webhull validates the config before starting. Common errors caught at startup:
 | `duplicate slug "X": pages "A" (de) and "B" (en)` | The same slug in two languages — the URL has no language prefix, so slugs are global |
 | `page "X" (de): invalid slug "…"` | Slug starts or ends with `/`, or contains whitespace, `..`, `?`, `#` or an empty segment |
 | `redirects[N]: from "…" collides with an existing page slug` | A redirect would shadow a page — remove one of them |
-| `redirects[N]: from "…" collides with the built-in route "…"` | A redirect targets `/static`, `/api`, `/health`, `/sitemap.xml`, `/robots.txt`, `/gate`, `/arcon` or `/js/script.js` |
+| `redirects[N]: from "…" collides with the built-in route "…"` | A redirect targets `/static`, `/api`, `/health`, `/sitemap.xml`, `/robots.txt`, `/gate`, the path gate prefix or `/js/script.js` |
 | `gate.cookieSecret is required` | Gate enabled but no secret provided |
 
 Validate config without starting the server:

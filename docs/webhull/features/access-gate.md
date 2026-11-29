@@ -5,7 +5,7 @@ title: Access Gate
 
 # Access Gate
 
-Optional code-based protection — either for the entire site (`gate`) or only for a specific path prefix (`arconGate`). Visitors see a minimal login page, enter a code, and receive a signed session cookie on success. No external auth system, no admin UI, no database.
+Optional code-based protection — either for the entire site (`gate`) or only for a specific path prefix (`pathGate`). Visitors see a minimal login page, enter a code, and receive a signed session cookie on success. No external auth system, no admin UI, no database.
 
 Both modes can be active simultaneously and run fully independently (separate cookies, separate code lists, separate rate limiters).
 
@@ -54,35 +54,36 @@ Minimum length: 32 characters. Use a unique secret per deployment environment.
 
 Codes are plaintext strings — no hashing, no database. Recommendation: 3 random words + a digit, e.g. `cedar-frost-9`. Use one code per recipient so individual codes can be rotated independently.
 
-## ArconGate — path-scoped protection
+## Path gate — path-scoped protection
 
-Protects only `/arcon/*`. The rest of the site stays fully public. Ideal for product demos or gated experience areas accessible only to selected visitors.
+Protects only the configured path prefix, for example `/members/*`. The rest of the site stays fully public. Ideal for product demos or gated areas accessible only to selected visitors.
 
 ```
-Visitor → GET /arcon/
-        → no / invalid cookie → 302 /arcon/gate?redirect=/arcon/
+Visitor → GET /members/
+        → no / invalid cookie → 302 /members/gate?redirect=/members/
         → Gate page (code input)
-        → POST /arcon/gate { code: "cedar-frost-9" }
-        → ✅ valid   → arcon_session cookie → 302 /arcon/
+        → POST /members/gate { code: "cedar-frost-9" }
+        → ✅ valid   → path_gate_session cookie → 302 /members/
         → ❌ invalid → gate page with error (rate limit: 3 attempts / 15 min / IP)
 ```
 
-Always public: `/arcon/gate`, everything outside `/arcon/*`.
+Always public: `/members/gate`, everything outside `/members/*`.
 
 ```yaml
-arconGate:
+pathGate:
   enabled: true
-  contentDir: "arcon"                    # directory of HTML files, relative to site.yaml
-  cookieSecret: "${ARCON_GATE_SECRET}"   # HMAC key — inject via env var
-  cookieName: "arcon_session"            # optional, default: arcon_session
-  cookieMaxAge: 8h                       # optional, default: 8h
-  title: "My Product – Access"           # gate page title, default: "<site.name> – Access"
+  pathPrefix: "/members"                  # protected URL prefix
+  contentDir: "members"                   # directory of HTML files, relative to site.yaml
+  cookieSecret: "${PATH_GATE_SECRET}"     # HMAC key — inject via env var
+  cookieName: "path_gate_session"         # optional, default: path_gate_session
+  cookieMaxAge: 8h                        # optional, default: 8h
+  title: "Members area"                   # gate page title, default: "<site.name> – Access"
   codes:
     - code: "cedar-frost-9"
       label: "Demo prospect"
 ```
 
-Files in `contentDir` are served statically at `/arcon/<file>.html`.
+The prefix starts with `/`, has no trailing slash and must not equal or lie beneath a built-in route (`/static`, `/api`, `/health`, `/sitemap.xml`, `/robots.txt`, `/gate`, `/js/script.js`) or a page slug. Files in `contentDir` are served statically at `/members/<file>.html`.
 
 ## Local testing
 

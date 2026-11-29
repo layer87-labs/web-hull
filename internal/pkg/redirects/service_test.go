@@ -7,7 +7,7 @@ import (
 	"github.com/layer87-labs/webhull/internal/pkg/config"
 )
 
-var testReserved = []string{"/static", "/api", "/health", "/sitemap.xml", "/robots.txt", "/gate", "/arcon", "/js/script.js"}
+var testReserved = []string{"/static", "/api", "/health", "/sitemap.xml", "/robots.txt", "/gate", "/members", "/js/script.js"}
 
 var testSlugs = []string{"", "start", "plattform", "leistungen", "produkte", "produkte/desk"}
 
@@ -115,7 +115,7 @@ func TestNewService_Rejects(t *testing.T) {
 		{"reserved exact", config.RedirectConfig{From: "/health", To: "/x"}, "built-in route"},
 		{"reserved prefix", config.RedirectConfig{From: "/static/old.css", To: "/x"}, "built-in route"},
 		{"reserved api", config.RedirectConfig{From: "/api/contact", To: "/x"}, "built-in route"},
-		{"reserved arcon", config.RedirectConfig{From: "/arcon", To: "/x"}, "built-in route"},
+		{"reserved path gate prefix", config.RedirectConfig{From: "/members", To: "/x"}, "built-in route"},
 		{"reserved plausible script", config.RedirectConfig{From: "/js/script.js", To: "/x"}, "built-in route"},
 		{"slug collision", config.RedirectConfig{From: "/plattform", To: "/x"}, "existing page slug"},
 		{"slug collision trailing slash", config.RedirectConfig{From: "/plattform/", To: "/x"}, "existing page slug"},

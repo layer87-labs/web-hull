@@ -621,40 +621,42 @@ func (s *Server) renderGatePage(c *gin.Context, data *templates.GatePageData, st
 	c.Data(status, "text/html; charset=utf-8", buf.Bytes())
 }
 
-// handleArconGateOrContent handles all GET /arcon/* requests.
+// handlePathGateOrContent handles all GET <pathPrefix>/* requests.
 //
-// Gin does not allow mixing a specific child route (/arcon/gate) with a wildcard
-// route (/arcon/*filepath) in the same radix tree, so both cases are handled here:
+// Gin does not allow mixing a specific child route (<pathPrefix>/gate) with a wildcard
+// route (<pathPrefix>/*filepath) in the same radix tree, so both cases are handled here:
 //
-//   - /arcon/gate              → renders the gate login page (always public)
-//   - /arcon/gate?redirect=... → same, threads redirect through the login form
-//   - /arcon/<anything>        → checks arcon session cookie; redirects to gate on miss;
-//     serves the static file from ArconGate.ContentDir on hit
-func (s *Server) handleArconGateOrContent() gin.HandlerFunc {
-	fs := http.FileServer(http.Dir(s.cfg.ArconGate.ContentDir))
+//   - <pathPrefix>/gate              → renders the gate login page (always public)
+//   - <pathPrefix>/gate?redirect=... → same, threads redirect through the login form
+//   - <pathPrefix>/<anything>        → checks the session cookie; redirects to gate on miss;
+//     serves the static file from PathGate.ContentDir on hit
+func (s *Server) handlePathGateOrContent() gin.HandlerFunc {
+	fs := http.FileServer(http.Dir(s.cfg.PathGate.ContentDir))
+	prefix := s.cfg.PathGate.PathPrefix
+	gatePath := prefix + "/gate"
 
 	return func(c *gin.Context) {
 		fp := c.Param("filepath") // e.g. "/gate", "/index.html", "/"
 
 		// Gate login page — always public, no cookie required.
 		if fp == "/gate" || fp == "/gate/" {
-			redirect := sanitizeArconRedirect(c.Query("redirect"))
+			redirect := sanitizePathGateRedirect(prefix, c.Query("redirect"))
 			data := &templates.GatePageData{
-				SiteName:   s.cfg.ArconGate.Title,
+				SiteName:   s.cfg.PathGate.Title,
 				LogoPath:   s.cfg.Site.LogoPath,
 				Redirect:   redirect,
-				FormAction: "/arcon/gate",
+				FormAction: gatePath,
 			}
 			s.renderGatePage(c, data, http.StatusOK)
 			return
 		}
 
-		// All other paths require a valid arcon session cookie.
-		if !s.ArconGate.IsAuthenticated(c) {
+		// All other paths require a valid session cookie.
+		if !s.PathGate.IsAuthenticated(c) {
 			orig := c.Request.URL.RequestURI()
-			target := "/arcon/gate"
+			target := gatePath
 			if orig != "" {
-				target = "/arcon/gate?redirect=" + url.QueryEscape(orig)
+				target = gatePath + "?redirect=" + url.QueryEscape(orig)
 			}
 			c.Redirect(http.StatusFound, target)
 			c.Abort()
@@ -662,20 +664,20 @@ func (s *Server) handleArconGateOrContent() gin.HandlerFunc {
 		}
 
 		// Authenticated — serve the static file.
-		// Strip /arcon prefix so the file server maps to ContentDir correctly.
+		// Strip the prefix so the file server maps to ContentDir correctly.
 		c.Request.URL.Path = fp
 		fs.ServeHTTP(c.Writer, c.Request)
 	}
 }
 
-// handleArconGateSubmit processes the ARCON access code form.
+// handlePathGateSubmit processes the path gate access code form.
 //
-// POST /arcon/gate  (application/x-www-form-urlencoded)
+// POST <pathPrefix>/gate  (application/x-www-form-urlencoded)
 //
-// On success: sets signed arcon session cookie, redirects to redirect or "/arcon/".
+// On success: sets the signed session cookie, redirects to redirect or "<pathPrefix>/".
 // On failure: re-renders gate page with error message.
 // Rate limited: 3 attempts per IP per 15 minutes.
-func (s *Server) handleArconGateSubmit() gin.HandlerFunc {
+func (s *Server) handlePathGateSubmit() gin.HandlerFunc {
 	msgTooMany := s.cfg.Gate.MsgTooManyAttempts
 	if msgTooMany == "" {
 		msgTooMany = "Too many attempts. Please try again later."
@@ -684,44 +686,47 @@ func (s *Server) handleArconGateSubmit() gin.HandlerFunc {
 	if msgInvalid == "" {
 		msgInvalid = "Invalid access code. Please try again."
 	}
+	prefix := s.cfg.PathGate.PathPrefix
+	gatePath := prefix + "/gate"
 
 	return func(c *gin.Context) {
 		ip := c.ClientIP()
-		if !s.arconGateLimiter.IsAllowed(ip) {
+		redirect := sanitizePathGateRedirect(prefix, c.PostForm("redirect"))
+
+		if !s.pathGateLimiter.IsAllowed(ip) {
 			data := &templates.GatePageData{
-				SiteName:   s.cfg.ArconGate.Title,
+				SiteName:   s.cfg.PathGate.Title,
 				LogoPath:   s.cfg.Site.LogoPath,
 				Error:      true,
 				ErrorMsg:   msgTooMany,
-				Redirect:   sanitizeRedirect(c.PostForm("redirect")),
-				FormAction: "/arcon/gate",
+				Redirect:   redirect,
+				FormAction: gatePath,
 			}
 			s.renderGatePage(c, data, http.StatusTooManyRequests)
 			return
 		}
 
 		code := strings.TrimSpace(c.PostForm("code"))
-		redirect := sanitizeArconRedirect(c.PostForm("redirect"))
 
-		_, ok := s.ArconGate.ValidateCode(code)
+		_, ok := s.PathGate.ValidateCode(code)
 		if !ok {
-			s.logger.Debug("arcon gate: invalid code attempt", zap.String("ip", ip))
+			s.logger.Debug("path gate: invalid code attempt", zap.String("ip", ip))
 			data := &templates.GatePageData{
-				SiteName:   s.cfg.ArconGate.Title,
+				SiteName:   s.cfg.PathGate.Title,
 				LogoPath:   s.cfg.Site.LogoPath,
 				Error:      true,
 				ErrorMsg:   msgInvalid,
 				Redirect:   redirect,
-				FormAction: "/arcon/gate",
+				FormAction: gatePath,
 			}
 			s.renderGatePage(c, data, http.StatusUnauthorized)
 			return
 		}
 
-		// Code accepted — issue arcon session cookie.
-		s.ArconGate.CreateSessionCookie(c)
+		// Code accepted — issue the session cookie.
+		s.PathGate.CreateSessionCookie(c)
 
-		destination := "/arcon/"
+		destination := prefix + "/"
 		if redirect != "" {
 			destination = redirect
 		}
@@ -749,15 +754,15 @@ func sanitizeRedirect(raw string) string {
 		return ""
 	}
 	// Disallow gate pages to avoid redirect loops.
-	if strings.HasPrefix(u.Path, "/gate") || strings.HasPrefix(u.Path, "/arcon/gate") {
+	if strings.HasPrefix(u.Path, "/gate") {
 		return ""
 	}
 	return raw
 }
 
-// sanitizeArconRedirect validates an arcon-specific redirect target.
-// Only paths under /arcon/ are accepted to prevent redirecting outside the experience.
-func sanitizeArconRedirect(raw string) string {
+// sanitizePathGateRedirect validates a redirect target for the path gate.
+// Only paths under prefix are accepted to prevent redirecting outside the gated area.
+func sanitizePathGateRedirect(prefix, raw string) string {
 	if raw == "" {
 		return ""
 	}
@@ -768,10 +773,10 @@ func sanitizeArconRedirect(raw string) string {
 	if u.Host != "" || u.Scheme != "" {
 		return ""
 	}
-	if !strings.HasPrefix(u.Path, "/arcon/") && u.Path != "/arcon" {
+	if !strings.HasPrefix(u.Path, prefix+"/") && u.Path != prefix {
 		return ""
 	}
-	if strings.HasPrefix(u.Path, "/arcon/gate") {
+	if u.Path == prefix+"/gate" || strings.HasPrefix(u.Path, prefix+"/gate/") {
 		return ""
 	}
 	return raw

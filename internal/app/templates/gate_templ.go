@@ -53,7 +53,7 @@ func GatePage(data *GatePageData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<div class=\"ca\" id=\"ca-tl\"></div><div class=\"ca\" id=\"ca-tr\"></div><div class=\"ca\" id=\"ca-bl\"></div><div class=\"ca\" id=\"ca-br\"></div><canvas id=\"bg\"></canvas><canvas id=\"vortex\"></canvas><div id=\"flash\"></div><div id=\"meta\"><span>ARCON v4.0</span> <span>QUANTUM-AES-256</span> <span id=\"clock\">--:--:--</span> <span>&#9632; AWAITING HANDSHAKE</span></div><div id=\"main\"><div id=\"logo\" class=\"reveal\">ARCON</div><div id=\"tagline\" class=\"reveal\">Clearance Required</div><div id=\"terminal\" class=\"reveal\"><div class=\"t-label\">Access Code</div><div class=\"t-box\" id=\"tbox\"><span class=\"t-prompt\">&#62;&nbsp;</span><form id=\"gate-form\" method=\"POST\" action=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<div class=\"ca\" id=\"ca-tl\"></div><div class=\"ca\" id=\"ca-tr\"></div><div class=\"ca\" id=\"ca-bl\"></div><div class=\"ca\" id=\"ca-br\"></div><canvas id=\"bg\"></canvas><canvas id=\"vortex\"></canvas><div id=\"flash\"></div><div id=\"meta\"><span>SECURE ACCESS</span> <span>QUANTUM-AES-256</span> <span id=\"clock\">--:--:--</span> <span>&#9632; AWAITING HANDSHAKE</span></div><div id=\"main\"><div id=\"logo\" class=\"reveal\">ACCESS</div><div id=\"tagline\" class=\"reveal\">Clearance Required</div><div id=\"terminal\" class=\"reveal\"><div class=\"t-label\">Access Code</div><div class=\"t-box\" id=\"tbox\"><span class=\"t-prompt\">&#62;&nbsp;</span><form id=\"gate-form\" method=\"POST\" action=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

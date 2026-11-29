@@ -64,7 +64,7 @@ func Load(configPath string, pagesPath string) (*SiteConfig, error) {
 	// systems or produce double-segments like /app/site/app/site/static).
 	cfg.ContentDir = resolveRelPath(contentDir, cfg.ContentDir)
 	cfg.Server.StaticDir = resolveRelPath(contentDir, cfg.Server.StaticDir)
-	cfg.ArconGate.ContentDir = resolveRelPath(contentDir, cfg.ArconGate.ContentDir)
+	cfg.PathGate.ContentDir = resolveRelPath(contentDir, cfg.PathGate.ContentDir)
 	cfg.PluginsDir = resolveRelPath(contentDir, cfg.PluginsDir)
 
 	// Resolve mail template body files.
@@ -205,17 +205,17 @@ func applyDefaults(cfg *SiteConfig) {
 	if cfg.Gate.CookieMaxAge == 0 {
 		cfg.Gate.CookieMaxAge = 24 * time.Hour
 	}
-	if cfg.ArconGate.CookieName == "" {
-		cfg.ArconGate.CookieName = "arcon_session"
+	if cfg.PathGate.CookieName == "" {
+		cfg.PathGate.CookieName = "path_gate_session"
 	}
-	if cfg.ArconGate.CookieMaxAge == 0 {
-		cfg.ArconGate.CookieMaxAge = 8 * time.Hour
+	if cfg.PathGate.CookieMaxAge == 0 {
+		cfg.PathGate.CookieMaxAge = 8 * time.Hour
 	}
-	if cfg.ArconGate.Title == "" {
+	if cfg.PathGate.Title == "" {
 		if cfg.Site.Name != "" {
-			cfg.ArconGate.Title = cfg.Site.Name + " – Access"
+			cfg.PathGate.Title = cfg.Site.Name + " – Access"
 		} else {
-			cfg.ArconGate.Title = "Access"
+			cfg.PathGate.Title = "Access"
 		}
 	}
 
@@ -434,6 +434,15 @@ func parseRaw(data []byte) (*SiteConfig, error) {
 		return nil, fmt.Errorf("failed to parse config YAML: %w", err)
 	}
 
+	// The unknown-key-tolerant parser would silently drop a leftover arconGate
+	// block and leave the protected path unprotected. Refuse to start instead.
+	var legacy struct {
+		ArconGate *yaml.Node `yaml:"arconGate"`
+	}
+	if err := yaml.Unmarshal([]byte(expanded), &legacy); err == nil && legacy.ArconGate != nil {
+		return nil, fmt.Errorf("the arconGate key was removed in webhull 3.0: rename it to pathGate and set pathGate.pathPrefix (previously fixed to \"/arcon\")")
+	}
+
 	return cfg, nil
 }
 
@@ -522,18 +531,54 @@ func validate(cfg *SiteConfig) error {
 		}
 	}
 
-	// ArconGate validation
-	if cfg.ArconGate.Enabled {
-		if cfg.ArconGate.CookieSecret == "" {
-			return fmt.Errorf("arconGate.cookieSecret is required when arconGate.enabled=true")
+	// PathGate validation
+	if cfg.PathGate.Enabled || cfg.PathGate.ContentDir != "" {
+		if err := validatePathPrefix(cfg.PathGate.PathPrefix); err != nil {
+			return fmt.Errorf("pathGate.pathPrefix: %w", err)
 		}
-		if len(cfg.ArconGate.Codes) == 0 {
-			return fmt.Errorf("arconGate.codes must contain at least one entry when arconGate.enabled=true")
+	}
+	if cfg.PathGate.Enabled {
+		if cfg.PathGate.CookieSecret == "" {
+			return fmt.Errorf("pathGate.cookieSecret is required when pathGate.enabled=true")
 		}
-		if cfg.ArconGate.ContentDir == "" {
-			return fmt.Errorf("arconGate.contentDir is required when arconGate.enabled=true")
+		if len(cfg.PathGate.Codes) == 0 {
+			return fmt.Errorf("pathGate.codes must contain at least one entry when pathGate.enabled=true")
+		}
+		if cfg.PathGate.ContentDir == "" {
+			return fmt.Errorf("pathGate.contentDir is required when pathGate.enabled=true")
 		}
 	}
 
+	return nil
+}
+
+// BuiltInPaths are the URL paths owned by built-in routes. A path gate prefix
+// and a configured redirect may neither equal one of them nor live beneath one.
+var BuiltInPaths = []string{
+	"/static",
+	"/api",
+	"/health",
+	"/sitemap.xml",
+	"/robots.txt",
+	"/gate",
+	"/js/script.js",
+}
+
+// validatePathPrefix checks a path gate prefix such as "/members".
+func validatePathPrefix(prefix string) error {
+	if prefix == "" {
+		return fmt.Errorf("is required when the path gate is enabled or contentDir is set")
+	}
+	if !strings.HasPrefix(prefix, "/") || prefix == "/" || strings.HasSuffix(prefix, "/") {
+		return fmt.Errorf("%q must start with \"/\", name a sub path and not end with \"/\"", prefix)
+	}
+	if strings.ContainsAny(prefix, "*:?# \t\r\n\\") || strings.Contains(prefix, "//") || strings.Contains(prefix, "..") {
+		return fmt.Errorf("%q contains characters that are not allowed in a path prefix", prefix)
+	}
+	for _, reserved := range BuiltInPaths {
+		if prefix == reserved || strings.HasPrefix(prefix, reserved+"/") {
+			return fmt.Errorf("%q collides with the built-in route %q", prefix, reserved)
+		}
+	}
 	return nil
 }

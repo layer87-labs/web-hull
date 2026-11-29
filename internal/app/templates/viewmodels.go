@@ -123,7 +123,7 @@ type GatePageData struct {
 	Redirect string
 
 	// FormAction is the POST URL for the login form.
-	// Defaults to "/gate" when empty. Use "/arcon/gate" for the arcon-specific gate.
+	// Defaults to "/gate" when empty. Use "<pathPrefix>/gate" for the path gate.
 	FormAction string
 }
 
