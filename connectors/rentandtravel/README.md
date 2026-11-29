@@ -37,7 +37,7 @@ with rent and travel's own flow, one click away.
    server-side check would catch, no exception a manual re-execution via devtools would
    reproduce either (that bypasses page CSP). Skipping this step means the detail dialog
    renders but never opens, in every browser, on every visit.
-4. Set the env var (or edit the default inline in `plugin.yaml`):
+4. Set the env var (required):
 
    ```bash
    RNT_STATION_ID=1234
