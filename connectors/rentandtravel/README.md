@@ -63,7 +63,7 @@ carries a permissive CORS header. If rent and travel changes this in the future,
 
 | Env var | Default | Meaning |
 |---|---|---|
-| `RNT_STATION_ID` | `5619` | Rental station ID |
+| `RNT_STATION_ID` | none (required) | Rental station ID, for example `12345`; the connector refuses to start without it |
 | `RNT_LOCALE` | `de-DE` | Response locale |
 | `RNT_VEHICLE_TYPE` | `motorhome` | Vehicle category filter |
 | `RNT_PAGE_SIZE` | `24` | Max vehicles fetched |

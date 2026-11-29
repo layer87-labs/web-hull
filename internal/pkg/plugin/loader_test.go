@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -209,7 +210,7 @@ source:
   query:
     locale: de-DE
     page: "0"
-    station: "5619"
+    station: "12345"
 select:
   fields: [id]
 render:
@@ -430,5 +431,27 @@ render:
 `)
 	if _, err := loadManifest(filepath.Join(dir, "enrichroot", "plugin.yaml")); err == nil {
 		t.Fatal("expected enrich.select.root without enrich.select.as to be rejected")
+	}
+}
+
+func TestLoadManifest_UnsetPathVariableFailsClearly(t *testing.T) {
+	dir := t.TempDir()
+	m := `
+apiVersion: webhull.layer87.de/v1
+kind: HTTPDataSource
+name: unsetvar
+source:
+  url: https://api.example.com/int/${WEBHULL_TEST_UNSET_STATION}/v1/articles
+select:
+  fields: [id]
+render:
+  template: fragment.tmpl.html
+  into: { page: vermietung, contentKey: fleet }
+`
+	writeManifest(t, dir, "unsetvar", m)
+
+	_, err := loadManifest(filepath.Join(dir, "unsetvar", "plugin.yaml"))
+	if err == nil || !strings.Contains(err.Error(), "empty path segment") {
+		t.Fatalf("want empty path segment error, got %v", err)
 	}
 }

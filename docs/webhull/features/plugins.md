@@ -43,7 +43,7 @@ source:
   url: https://api.example.com/v1/articles
   query:
     locale: de-DE
-    station: "5619"
+    station: "12345"
   headers:
     Authorization: "${RNT_TOKEN}"     # optional — must be exactly ${VAR} or ${VAR:default}
   auth:                                # optional — HTTP Basic, see "Authentication"

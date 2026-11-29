@@ -8,8 +8,9 @@ import (
 )
 
 // Every shipped connector must load as a valid manifest and parse its
-// template, with the env vars it references unset.
+// template; required variables are set to a neutral example value.
 func TestConnectors_LoadAndParse(t *testing.T) {
+	t.Setenv("RNT_STATION_ID", "12345")
 	paths, err := discover(filepath.Join("..", "..", "..", "connectors"))
 	if err != nil {
 		t.Fatalf("discover: %v", err)
