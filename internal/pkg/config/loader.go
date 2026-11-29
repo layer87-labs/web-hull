@@ -537,6 +537,9 @@ func validate(cfg *SiteConfig) error {
 			return fmt.Errorf("pathGate.pathPrefix: %w", err)
 		}
 	}
+	if cfg.PathGate.Enabled && cfg.Gate.Enabled && cfg.PathGate.CookieName == cfg.Gate.CookieName {
+		return fmt.Errorf("pathGate.cookieName must differ from gate.cookieName when both gates are enabled")
+	}
 	if cfg.PathGate.Enabled {
 		if cfg.PathGate.CookieSecret == "" {
 			return fmt.Errorf("pathGate.cookieSecret is required when pathGate.enabled=true")
@@ -576,7 +579,7 @@ func validatePathPrefix(prefix string) error {
 		return fmt.Errorf("%q contains characters that are not allowed in a path prefix", prefix)
 	}
 	for _, reserved := range BuiltInPaths {
-		if prefix == reserved || strings.HasPrefix(prefix, reserved+"/") {
+		if prefix == reserved || strings.HasPrefix(prefix, reserved+"/") || strings.HasPrefix(reserved, prefix+"/") {
 			return fmt.Errorf("%q collides with the built-in route %q", prefix, reserved)
 		}
 	}

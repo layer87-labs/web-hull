@@ -508,15 +508,16 @@ pathGate:
 
 func TestParse_PathGateInvalidPrefix(t *testing.T) {
 	cases := map[string]string{
-		"missing":          "",
-		"root":             "/",
-		"no leading slash": "members",
-		"trailing slash":   "/members/",
-		"wildcard":         "/mem*bers",
-		"parent segment":   "/a/../b",
-		"built-in":         "/static",
-		"beneath built-in": "/api/v1",
-		"gate route":       "/gate",
+		"missing":            "",
+		"root":               "/",
+		"no leading slash":   "members",
+		"trailing slash":     "/members/",
+		"wildcard":           "/mem*bers",
+		"parent segment":     "/a/../b",
+		"built-in":           "/static",
+		"beneath built-in":   "/api/v1",
+		"gate route":         "/gate",
+		"parent of built-in": "/js",
 	}
 	for name, prefix := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -550,5 +551,27 @@ arconGate:
 	}
 	if !strings.Contains(err.Error(), "pathGate") {
 		t.Errorf("error = %q, want a hint to rename the key to pathGate", err.Error())
+	}
+}
+
+func TestParse_PathGateCookieNameMustDifferFromGate(t *testing.T) {
+	_, err := Parse([]byte(pathGateBase + `
+gate:
+  enabled: true
+  cookieName: "same"
+  cookieSecret: "0123456789abcdef0123456789abcdef"
+  codes:
+    - code: "a-b-1"
+pathGate:
+  enabled: true
+  pathPrefix: "/members"
+  contentDir: "members"
+  cookieName: "same"
+  cookieSecret: "0123456789abcdef0123456789abcdef"
+  codes:
+    - code: "c-d-2"
+`))
+	if err == nil || !strings.Contains(err.Error(), "cookieName") {
+		t.Fatalf("err = %v, want a cookie name collision error", err)
 	}
 }
