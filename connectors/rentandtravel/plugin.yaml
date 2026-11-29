@@ -12,11 +12,11 @@ kind: HTTPDataSource
 name: rentandtravel
 
 source:
-  url: https://api.be.rentandtravel.de/int/${RNT_STATION_ID:5619}/v1/articles
+  url: https://api.be.rentandtravel.de/int/${RNT_STATION_ID}/v1/articles
   query:
     locale: "${RNT_LOCALE:de-DE}"
     vehicleType: "${RNT_VEHICLE_TYPE:motorhome}"
-    station: "${RNT_STATION_ID:5619}"
+    station: "${RNT_STATION_ID}"
     page: "0"
     pageSize: "${RNT_PAGE_SIZE:24}"
     orderBy: priceFrom
@@ -75,7 +75,7 @@ select:
 enrich:
   source:
     idField: id
-    url: https://api.be.rentandtravel.de/int/${RNT_STATION_ID:5619}/v1/articles/{id}/getAvailabilities
+    url: https://api.be.rentandtravel.de/int/${RNT_STATION_ID}/v1/articles/{id}/getAvailabilities
     query:
       id: "{id}"
     timeout: 8s
