@@ -1,0 +1,30 @@
+# webhull plugin manifest — weekly opening hours from a JSON document.
+# See README.md in this directory and
+# https://github.com/layer87-labs/webhull/blob/main/docs/webhull/features/plugins.md
+#
+# Reads the weekly hours of a business from a public JSON endpoint that follows the
+# document format described in README.md and renders them as an HTML table.
+# The companion connector opening-hours-closings reads the same URL for the
+# closing periods (holidays, company vacations).
+apiVersion: webhull.layer87.de/v1
+kind: HTTPDataSource
+name: opening-hours
+
+source:
+  url: "${HOURS_URL}"
+  timeout: 8s
+  refreshInterval: 15m
+  staleWhileError: 168h
+
+select:
+  root: weekly
+  fields:
+    - day
+    - open
+    - intervals
+
+render:
+  template: hours.tmpl.html
+  into:
+    page: kontakt
+    contentKey: hours

@@ -1,0 +1,24 @@
+# webhull plugin manifest — closing periods from the same JSON document as the
+# opening-hours connector. See ../opening-hours/README.md.
+apiVersion: webhull.layer87.de/v1
+kind: HTTPDataSource
+name: opening-hours-closings
+
+source:
+  url: "${HOURS_URL}"
+  timeout: 8s
+  refreshInterval: 15m
+  staleWhileError: 168h
+
+select:
+  root: closings
+  fields:
+    - from
+    - to
+    - reason
+
+render:
+  template: closings.tmpl.html
+  into:
+    page: kontakt
+    contentKey: closings

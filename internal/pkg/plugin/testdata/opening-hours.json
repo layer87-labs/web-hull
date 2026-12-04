@@ -1,0 +1,6 @@
+{"version":1,"timeZone":"Europe/Berlin","weekly":[
+{"day":"mon","open":true,"intervals":[{"from":"08:00","to":"12:00"},{"from":"13:00","to":"17:00"}]},
+{"day":"tue","open":false,"intervals":[]},
+{"day":"wed","open":true,"intervals":[{"from":"09:00","to":"18:00"}]},
+{"day":"thu","open":false,"intervals":[]},{"day":"fri","open":false,"intervals":[]},{"day":"sat","open":false,"intervals":[]},{"day":"sun","open":false,"intervals":[]}],
+"closings":[{"from":"2026-12-24","to":"2027-01-02","reason":"Company <vacation>"},{"from":"2027-03-05","to":"2027-03-05","reason":""}]}

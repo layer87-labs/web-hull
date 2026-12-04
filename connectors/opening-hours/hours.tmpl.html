@@ -1,0 +1,19 @@
+<!--
+  Weekly opening hours. Class-only markup: the consuming site owns the design.
+  The seven days arrive Monday first; a day without hours has open=false.
+  Day labels are English here; translate them in this file (or give each language
+  its own page with its own copy of the template).
+  Times are local time of the business's time zone, "24:00" means end of day.
+-->
+<table class="opening-hours">
+  <tbody>
+  {{range .Items}}
+    <tr class="opening-hours-day" data-day="{{index . "day"}}">
+      <th scope="row">{{with index . "day"}}{{if eq . "mon"}}Monday{{else if eq . "tue"}}Tuesday{{else if eq . "wed"}}Wednesday{{else if eq . "thu"}}Thursday{{else if eq . "fri"}}Friday{{else if eq . "sat"}}Saturday{{else if eq . "sun"}}Sunday{{end}}{{end}}</th>
+      <td>
+        {{if index . "open"}}{{range $i, $iv := index . "intervals"}}{{if $i}}, {{end}}<span class="opening-hours-range">{{index $iv "from"}}&ndash;{{index $iv "to"}}</span>{{end}}{{else}}<span class="opening-hours-closed">Closed</span>{{end}}
+      </td>
+    </tr>
+  {{end}}
+  </tbody>
+</table>

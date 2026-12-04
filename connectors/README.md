@@ -16,6 +16,7 @@ real-world connectors with their own setup notes.
 |---|---|---|---|
 | [`rentandtravel/`](rentandtravel/) | rent and travel booking-engine API | none | Vehicle rental fleet listings |
 | [`syscara/`](syscara/) | Syscara REST API | HTTP Basic | Vehicle sales listings |
+| [`opening-hours/`](opening-hours/) + [`opening-hours-closings/`](opening-hours-closings/) | Public JSON document (weekly hours, closing periods) | none | Opening hours and holidays maintained elsewhere |
 
 ## Using a connector
 
