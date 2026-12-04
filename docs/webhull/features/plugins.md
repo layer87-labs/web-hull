@@ -157,7 +157,11 @@ type renderData struct {
 ```
 
 Small helpers are available: `hasSuffix`, `contains`, `default`, `replace`,
-`formatNumber` and `toJSON`.
+`formatNumber`, `formatDate` and `toJSON`.
+
+- `formatDate LAYOUT V` reformats an ISO date with a Go time layout:
+  `{{index . "from" | formatDate "02.01.2006"}}` turns `2026-12-24` into `24.12.2026`.
+  A value that is not an ISO date is returned unchanged.
 
 - `replace OLD NEW S` swaps every occurrence, with the argument order that suits
   pipelines: `{{index . "image" | replace "large" "small"}}`.

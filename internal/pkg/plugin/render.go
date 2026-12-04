@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // renderData is passed to the render template.
@@ -19,6 +20,19 @@ type renderData struct {
 // deliberately minimal — plugin templates are HTML authored by whoever
 // wires up the plugin, not application code.
 var funcMap = template.FuncMap{
+	// formatDate LAYOUT V reformats an ISO date ("2026-12-24") with a Go time
+	// layout ("02.01.2006"). A value that is not an ISO date is returned unchanged.
+	"formatDate": func(layout string, v interface{}) interface{} {
+		s, ok := v.(string)
+		if !ok {
+			return v
+		}
+		t, err := time.Parse("2006-01-02", s)
+		if err != nil {
+			return v
+		}
+		return t.Format(layout)
+	},
 	"hasSuffix": strings.HasSuffix,
 	"contains":  strings.Contains,
 	"default": func(fallback, v interface{}) interface{} {

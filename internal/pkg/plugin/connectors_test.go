@@ -11,6 +11,7 @@ import (
 // template; required variables are set to a neutral example value.
 func TestConnectors_LoadAndParse(t *testing.T) {
 	t.Setenv("RNT_STATION_ID", "12345")
+	t.Setenv("HOURS_URL", "https://hours.example.com/hours")
 	paths, err := discover(filepath.Join("..", "..", "..", "connectors"))
 	if err != nil {
 		t.Fatalf("discover: %v", err)
@@ -79,5 +80,58 @@ func TestConnectors_SyscaraRendersSyntheticListing(t *testing.T) {
 	}
 	if strings.Contains(html, "31000") || strings.Contains(html, "31.000") {
 		t.Error("purchase price reached the rendered fragment")
+	}
+}
+
+func TestConnectors_OpeningHoursRenderWeeklyAndClosings(t *testing.T) {
+	t.Setenv("HOURS_URL", "https://hours.example.com/api/public/v1/handle/hours")
+	raw, err := os.ReadFile(filepath.Join("testdata", "opening-hours.json"))
+	if err != nil {
+		t.Fatalf("read fixture: %v", err)
+	}
+	render := func(dir string) string {
+		m, err := loadManifest(filepath.Join("..", "..", "..", "connectors", dir, "plugin.yaml"))
+		if err != nil {
+			t.Fatalf("%s: %v", dir, err)
+		}
+		tmpl, err := loadTemplate(m)
+		if err != nil {
+			t.Fatalf("%s: %v", dir, err)
+		}
+		items, err := selectItems(raw, m.Select)
+		if err != nil {
+			t.Fatalf("%s: selectItems: %v", dir, err)
+		}
+		out, err := renderHTML(tmpl, items)
+		if err != nil {
+			t.Fatalf("%s: renderHTML: %v", dir, err)
+		}
+		return out
+	}
+
+	weekly := render("opening-hours")
+	for _, want := range []string{
+		`data-day="mon"`, `Monday`, `<span class="opening-hours-range">08:00&ndash;12:00</span>, <span class="opening-hours-range">13:00&ndash;17:00</span>`,
+		`<span class="opening-hours-range">09:00&ndash;18:00</span>`, `<span class="opening-hours-closed">Closed</span>`, `Sunday`,
+	} {
+		if !strings.Contains(weekly, want) {
+			t.Errorf("weekly table lacks %q:\n%s", want, weekly)
+		}
+	}
+	if n := strings.Count(weekly, `class="opening-hours-day"`); n != 7 {
+		t.Errorf("weekly table has %d day rows, want 7", n)
+	}
+
+	closings := render("opening-hours-closings")
+	for _, want := range []string{
+		`24.12.2026</time> &ndash; <time datetime="2027-01-02">02.01.2027</time>: Company &lt;vacation&gt;`,
+		`<time datetime="2027-03-05">05.03.2027</time>`,
+	} {
+		if !strings.Contains(closings, want) {
+			t.Errorf("closings lack %q:\n%s", want, closings)
+		}
+	}
+	if strings.Contains(closings, `&ndash; <time datetime="2027-03-05"`) {
+		t.Errorf("a one-day closing must show a single date:\n%s", closings)
 	}
 }

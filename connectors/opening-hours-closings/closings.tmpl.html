@@ -1,0 +1,14 @@
+<!--
+  Closing periods (whole days, first and last day inclusive). Renders nothing
+  for an empty list, so the page can show a heading only when HasContent is true.
+  Change the date layout (Go reference time) to suit the site's language.
+-->
+{{if .Items}}
+<ul class="opening-hours-closings">
+  {{range .Items}}
+  <li class="opening-hours-closing">
+    <time datetime="{{index . "from"}}">{{index . "from" | formatDate "02.01.2006"}}</time>{{if ne (index . "from") (index . "to")}} &ndash; <time datetime="{{index . "to"}}">{{index . "to" | formatDate "02.01.2006"}}</time>{{end}}{{with index . "reason"}}: {{.}}{{end}}
+  </li>
+  {{end}}
+</ul>
+{{end}}
