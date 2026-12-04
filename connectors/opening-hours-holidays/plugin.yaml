@@ -1,0 +1,25 @@
+# webhull plugin manifest — public holidays from the same JSON document as the
+# opening-hours connector. See ../opening-hours/README.md.
+apiVersion: webhull.layer87.de/v1
+kind: HTTPDataSource
+name: opening-hours-holidays
+
+source:
+  url: "${HOURS_URL}"
+  timeout: 8s
+  refreshInterval: 15m
+  staleWhileError: 168h
+
+select:
+  root: holidays
+  fields:
+    - date
+    - name
+    - open
+    - intervals
+
+render:
+  template: holidays.tmpl.html
+  into:
+    page: kontakt
+    contentKey: holidays

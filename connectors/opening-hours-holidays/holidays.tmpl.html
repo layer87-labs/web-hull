@@ -1,0 +1,16 @@
+<!--
+  Public holidays of the next year with what applies on each (resolved by the business's
+  system: closed, open as normal, or own hours). Renders nothing for an empty list.
+  Without JavaScript this list is the fallback: visitors read the upcoming holidays.
+  With opening-hours.js a holiday that is over is hidden and today's state is written
+  into the opening-hours note. Texts are English; translate them in this file.
+-->
+{{if .Items}}
+<ul class="opening-hours-holidays">
+  {{range .Items}}
+  <li class="opening-hours-holiday" data-date="{{index . "date"}}" data-open="{{index . "open"}}">
+    <time datetime="{{index . "date"}}">{{index . "date" | formatDate "02.01.2006"}}</time>: <span class="opening-hours-holiday-name">{{index . "name"}}</span> &ndash; {{if index . "open"}}{{range $i, $iv := index . "intervals"}}{{if $i}}, {{end}}<span class="opening-hours-range">{{index $iv "from"}}&ndash;{{index $iv "to"}}</span>{{end}}{{else}}<span class="opening-hours-closed">Closed</span>{{end}}
+  </li>
+  {{end}}
+</ul>
+{{end}}

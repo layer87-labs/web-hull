@@ -2,6 +2,7 @@ package plugin
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -122,7 +123,30 @@ func TestConnectors_OpeningHoursRenderWeeklyAndClosings(t *testing.T) {
 		t.Errorf("weekly table has %d day rows, want 7", n)
 	}
 
+	for _, want := range []string{`data-opening-hours-note hidden`, `data-text-closed-holiday="Closed today &ndash; public holiday ({name})"`, `<div class="opening-hours-block" data-opening-hours>`} {
+		if !strings.Contains(weekly, want) {
+			t.Errorf("weekly block lacks %q:\n%s", want, weekly)
+		}
+	}
+
+	holidays := render("opening-hours-holidays")
+	for _, want := range []string{
+		`data-date="2026-12-25" data-open="false"`, `<time datetime="2026-12-25">25.12.2026</time>: <span class="opening-hours-holiday-name">1. Weihnachtstag</span> &ndash; <span class="opening-hours-closed">Closed</span>`,
+		`data-date="2026-12-26" data-open="true"`, `<span class="opening-hours-range">10:00&ndash;14:00</span>`,
+		`>Heilige &lt;Drei&gt; Könige<`,
+	} {
+		if !strings.Contains(holidays, want) {
+			t.Errorf("holidays lack %q:\n%s", want, holidays)
+		}
+	}
+	if n := strings.Count(holidays, `class="opening-hours-holiday"`); n != 3 {
+		t.Errorf("%d holiday rows, want 3", n)
+	}
+
 	closings := render("opening-hours-closings")
+	if !strings.Contains(closings, `data-from="2026-12-24" data-to="2027-01-02" data-reason="Company &lt;vacation&gt;"`) {
+		t.Errorf("closings lack the data attributes:\n%s", closings)
+	}
 	for _, want := range []string{
 		`24.12.2026</time> &ndash; <time datetime="2027-01-02">02.01.2027</time>: Company &lt;vacation&gt;`,
 		`<time datetime="2027-03-05">05.03.2027</time>`,
@@ -133,5 +157,17 @@ func TestConnectors_OpeningHoursRenderWeeklyAndClosings(t *testing.T) {
 	}
 	if strings.Contains(closings, `&ndash; <time datetime="2027-03-05"`) {
 		t.Errorf("a one-day closing must show a single date:\n%s", closings)
+	}
+}
+
+// The script that marks today runs in the visitor's browser; its decisions are tested with node when it is installed.
+func TestConnectors_OpeningHoursScript(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("node is not installed")
+	}
+	out, err := exec.Command(node, "--test", filepath.Join("..", "..", "..", "connectors", "opening-hours", "opening-hours.test.mjs")).CombinedOutput()
+	if err != nil {
+		t.Fatalf("node test failed: %v\n%s", err, out)
 	}
 }
