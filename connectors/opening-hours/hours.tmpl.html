@@ -3,8 +3,17 @@
   The seven days arrive Monday first; a day without hours has open=false.
   Day labels are English here; translate them in this file (or give each language
   its own page with its own copy of the template).
+  The wrapper and the note are for opening-hours.js (see README): it marks today's row and
+  fills the note in the visitor's browser. Without JavaScript the table is shown as is.
   Times are local time of the business's time zone, "24:00" means end of day.
 -->
+<div class="opening-hours-block" data-opening-hours>
+<p class="opening-hours-note" data-opening-hours-note hidden
+   data-text-closed-closing="Closed today &ndash; {reason}"
+   data-text-closed-closing-noreason="Closed today"
+   data-text-closed-holiday="Closed today &ndash; public holiday ({name})"
+   data-text-open-holiday="Open today &ndash; public holiday ({name}): {hours}"
+   data-text-closed-day="Closed today"></p>
 <table class="opening-hours">
   <tbody>
   {{range .Items}}
@@ -17,3 +26,4 @@
   {{end}}
   </tbody>
 </table>
+</div>
