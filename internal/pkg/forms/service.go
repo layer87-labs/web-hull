@@ -4,10 +4,13 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"html"
+	"net/textproto"
 	"regexp"
 	"strings"
+	"sync/atomic"
 	"time"
 	"unicode/utf8"
 
@@ -29,6 +32,30 @@ type Service struct {
 	// autoReplyLimiter caps auto-replies across all clients under one key.
 	autoReplyLimiter *security.RateLimiter
 	logger           *zap.Logger
+
+	// sent and failed count completed notification dispatches, see Counts.
+	sent   atomic.Uint64
+	failed atomic.Uint64
+}
+
+// Counts returns how many accepted submissions had their notification mail
+// delivered to every recipient (sent) or failed for at least one (failed).
+func (s *Service) Counts() (sent, failed uint64) {
+	return s.sent.Load(), s.failed.Load()
+}
+
+// smtpStatusClass maps a mail dispatch error to a coarse class that is safe to
+// log: "2xx" on success, "4xx"/"5xx" for SMTP replies, "none" when no SMTP
+// reply was received (connection, TLS or other local error).
+func smtpStatusClass(err error) string {
+	if err == nil {
+		return "2xx"
+	}
+	var tpErr *textproto.Error
+	if errors.As(err, &tpErr) && tpErr.Code >= 400 && tpErr.Code < 600 {
+		return fmt.Sprintf("%dxx", tpErr.Code/100)
+	}
+	return "none"
 }
 
 // autoReplyKey is the single identifier of the global auto-reply limiter.
@@ -154,34 +181,37 @@ func (s *Service) Submit(ctx context.Context, req ContactRequest, ip, userAgent 
 
 	contactID := generateContactID()
 
-	// Derive display name for logging (conventional "name" field)
-	nameVal := strings.TrimSpace(req.Fields["name"])
-
-	// Sanitize user-controlled values before logging to prevent log forging.
-	safeNameVal := strings.NewReplacer("\n", "", "\r", "").Replace(nameVal)
-	safeEmailVal := strings.NewReplacer("\n", "", "\r", "").Replace(emailVal)
-
-	s.logger.Info("contact form submitted",
-		zap.String("contactID", contactID),
-		zap.String("name", safeNameVal),
-		zap.String("email", safeEmailVal),
-		zap.String("ip", ip),
-		zap.String("lang", lang.String()),
-		zap.Time("timestamp", time.Now()))
-
 	go func() {
 		// Notification email to site owner — fields in configured order
 		emailSubject := s.buildNotificationSubject(req, fieldDefs, contactID)
 		plainBody, htmlBody := s.buildNotificationBodies(req, fieldDefs, contactID)
 
+		var sendErr error
 		for _, recipient := range s.cfg.Recipients {
 			if err := s.mailer.SendMultipart(recipient, emailSubject, plainBody, htmlBody); err != nil {
+				if sendErr == nil {
+					sendErr = err
+				}
 				s.logger.Error("failed to send contact notification",
 					zap.String("contactID", contactID),
 					zap.String("recipient", recipient),
 					zap.Error(err))
 			}
 		}
+
+		result := "sent"
+		if sendErr != nil {
+			result = "failed"
+			s.failed.Add(1)
+		} else {
+			s.sent.Add(1)
+		}
+		// Structured outcome line without personal data, for monitoring.
+		s.logger.Info("contact submission processed",
+			zap.String("event", "contact_submitted"),
+			zap.String("contactID", contactID),
+			zap.String("result", result),
+			zap.String("smtpStatusClass", smtpStatusClass(sendErr)))
 
 		// Auto-reply to the validated address. It goes to an address anyone
 		// can enter, so it carries a fixed text and the reference only.
@@ -196,7 +226,6 @@ func (s *Service) Submit(ctx context.Context, req ContactRequest, ip, userAgent 
 			if err := s.mailer.SendHTML(emailVal, subject, body); err != nil {
 				s.logger.Warn("failed to send auto-reply",
 					zap.String("contactID", contactID),
-					zap.String("email", safeEmailVal),
 					zap.Error(err))
 			}
 		}

@@ -273,7 +273,7 @@ health:
 | `port` | int | — | Listen port. Required when enabled. |
 | `healthPath` | string | `/health` | Liveness probe path. Returns `{"status":"ok"}`. |
 | `readyPath` | string | `/ready` | Readiness probe path. Returns `{"status":"ready"}`. |
-| `metricsPath` | string | `/metrics` | Prometheus-style metrics path. Exposes `webhull_info` and `webhull_uptime_seconds`. |
+| `metricsPath` | string | `/metrics` | Prometheus-style metrics path. Exposes `webhull_info`, `webhull_uptime_seconds` and `webhull_contact_submissions_total{result="sent|failed"}` (notification mail result per accepted submission). |
 | `timeout` | duration | — | Read/write/idle timeout for the health server. |
 | `serviceName` | string | `webhull` | Value of the `service` label in `webhull_info`. |
 | `serviceVersion` | string | `unknown` | Value of the `version` label in `webhull_info`. |
