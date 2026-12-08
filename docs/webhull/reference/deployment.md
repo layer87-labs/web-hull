@@ -187,7 +187,7 @@ When `health.enabled: true`, the health server runs on a dedicated port with thr
 |----------|-----|----------|
 | `GET /health` | Kubernetes liveness probe | `{"status":"ok"}` |
 | `GET /ready` | Kubernetes readiness probe | `{"status":"ready"}` |
-| `GET /metrics` | Prometheus scrape | `webhull_info`, `webhull_uptime_seconds` |
+| `GET /metrics` | Prometheus scrape | `webhull_info`, `webhull_uptime_seconds`, `webhull_contact_submissions_total` |
 
 Kubernetes probe configuration:
 

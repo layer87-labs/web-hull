@@ -652,6 +652,11 @@ func (s *Server) metricsHandler(w http.ResponseWriter, r *http.Request) {
 		uptime = 0
 	}
 
+	var contactSent, contactFailed uint64
+	if s.Forms != nil {
+		contactSent, contactFailed = s.Forms.Counts()
+	}
+
 	// Minimal Prometheus-style metrics output without external dependencies.
 	metrics := fmt.Sprintf(
 		"# HELP webcore_info Static build and service metadata.\n"+
@@ -659,10 +664,16 @@ func (s *Server) metricsHandler(w http.ResponseWriter, r *http.Request) {
 			"webcore_info{service=\"%s\",version=\"%s\"} 1\n"+
 			"# HELP webcore_uptime_seconds Process uptime in seconds.\n"+
 			"# TYPE webcore_uptime_seconds gauge\n"+
-			"webcore_uptime_seconds %.0f\n",
+			"webcore_uptime_seconds %.0f\n"+
+			"# HELP webhull_contact_submissions_total Accepted contact submissions by notification result.\n"+
+			"# TYPE webhull_contact_submissions_total counter\n"+
+			"webhull_contact_submissions_total{result=\"sent\"} %d\n"+
+			"webhull_contact_submissions_total{result=\"failed\"} %d\n",
 		serviceName,
 		serviceVersion,
 		uptime,
+		contactSent,
+		contactFailed,
 	)
 
 	w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
