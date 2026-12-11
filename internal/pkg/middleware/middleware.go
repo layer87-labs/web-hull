@@ -19,7 +19,13 @@ func CacheMiddleware(cacheMaxAge, staticCacheMaxAge time.Duration) gin.HandlerFu
 
 		switch {
 		case strings.HasPrefix(path, "/static/css/"), strings.HasPrefix(path, "/static/js/"):
-			setCacheHeader(c, staticCacheMaxAge, true)
+			// Only URLs carrying a content hash (?v=HASH) may be immutable;
+			// an unversioned URL would otherwise stay stale for a year.
+			if c.Request.URL.Query().Get("v") != "" {
+				setCacheHeader(c, staticCacheMaxAge, true)
+			} else {
+				c.Header("Cache-Control", "no-cache")
+			}
 		case strings.HasPrefix(path, "/static/img/"):
 			setCacheHeader(c, 30*24*time.Hour, false)
 		case path == "/sitemap.xml", path == "/robots.txt":
