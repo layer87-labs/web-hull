@@ -55,7 +55,19 @@ jobs:
         run: make build/single
 
       - name: Install cosign
-        uses: sigstore/cosign-installer@v3
+        uses: sigstore/cosign-installer@v4.1.4
+
+      - name: Create Rekor v2 signing config
+        # Sigstore does not yet distribute the Rekor v2 URL via TUF; build the config
+        # from the public-good defaults and replace only the transparency log.
+        # https://blog.sigstore.dev/rekor-v2-ga/
+        run: |
+          cosign signing-config create \
+            --with-default-services \
+            --no-default-rekor \
+            --rekor="url=https://log2025-1.rekor.sigstore.dev,api-version=2,start-time=2025-01-01T00:00:00Z,operator=sigstore.dev" \
+            --rekor-config="EXACT:1" \
+            --out "${RUNNER_TEMP}/signing-config.json"
 
       - name: Sign binary (keyless via OIDC)
         env:
@@ -64,6 +76,7 @@ jobs:
           BINARY="build/package/webhull_${VERSION}_${{ matrix.suffix }}"
           cosign sign-blob \
             --yes \
+            --signing-config "${RUNNER_TEMP}/signing-config.json" \
             --bundle "${BINARY}.bundle" \
             "${BINARY}"
 
@@ -186,7 +199,19 @@ jobs:
             "ghcr.io/layer87-labs/webhull:latest-arm64"
 
       - name: Install cosign
-        uses: sigstore/cosign-installer@v3
+        uses: sigstore/cosign-installer@v4.1.4
+
+      - name: Create Rekor v2 signing config
+        # Sigstore does not yet distribute the Rekor v2 URL via TUF; build the config
+        # from the public-good defaults and replace only the transparency log.
+        # https://blog.sigstore.dev/rekor-v2-ga/
+        run: |
+          cosign signing-config create \
+            --with-default-services \
+            --no-default-rekor \
+            --rekor="url=https://log2025-1.rekor.sigstore.dev,api-version=2,start-time=2025-01-01T00:00:00Z,operator=sigstore.dev" \
+            --rekor-config="EXACT:1" \
+            --out "${RUNNER_TEMP}/signing-config.json"
 
       - name: Sign multi-arch image (keyless via OIDC, by digest)
         env:
@@ -195,7 +220,7 @@ jobs:
           IMAGE="ghcr.io/layer87-labs/webhull"
           DIGEST="$(docker buildx imagetools inspect "${IMAGE}:${VERSION}" --format '{{json .Manifest}}' | jq -r .digest)"
           test -n "${DIGEST}"
-          cosign sign --yes "${IMAGE}@${DIGEST}"
+          cosign sign --yes --signing-config "${RUNNER_TEMP}/signing-config.json" "${IMAGE}@${DIGEST}"
           echo "Signed ${IMAGE}@${DIGEST}" >> "$GITHUB_STEP_SUMMARY"
 
   # ── Phase 2d: Helm chart ─────────────────────────────────────────────────────
