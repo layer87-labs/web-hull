@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"testing/fstest"
 
 	"go.uber.org/zap"
 )
@@ -82,5 +83,21 @@ func TestHash_ChangesWithContent(t *testing.T) {
 
 	if hash1 == hash2 {
 		t.Error("hash should change when file content changes")
+	}
+}
+
+func TestScanEmbedded_KeepsFsRootInURL(t *testing.T) {
+	fsys := fstest.MapFS{
+		"css/webhull.css": {Data: []byte("a{}")},
+		"js/menu.js":      {Data: []byte("x()")},
+	}
+	s := NewService("", "/static", zap.NewNop())
+	s.ScanEmbedded(fsys, "css", "/static")
+	s.ScanEmbedded(fsys, "js", "/static")
+
+	for _, p := range []string{"/static/css/webhull.css", "/static/js/menu.js"} {
+		if got := s.Path(p); got == p {
+			t.Errorf("Path(%q) = %q, want a ?v= hash", p, got)
+		}
 	}
 }

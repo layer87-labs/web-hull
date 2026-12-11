@@ -34,7 +34,7 @@ func NewService(staticDir, urlPrefix string, logger *zap.Logger) *Service {
 }
 
 // ScanEmbedded hashes files from an embedded FS and registers them under
-// urlPrefix. Files are mapped by stripping the fsRoot prefix from their path:
+// urlPrefix. The path inside the FS (including fsRoot) is appended to urlPrefix:
 //
 //	fsRoot="js", urlPrefix="/static"  →  js/menu.js  becomes  /static/js/menu.js
 //
@@ -66,10 +66,8 @@ func (s *Service) ScanEmbedded(embedded fs.FS, fsRoot, urlPrefix string) {
 		hash := sha256.Sum256(data)
 		shortHash := hex.EncodeToString(hash[:])[:8]
 
-		// Strip fsRoot prefix and build URL: /static/js/menu.js
-		rel := strings.TrimPrefix(path, fsRoot)
-		rel = strings.TrimPrefix(rel, "/")
-		urlPath := urlPrefix + "/" + rel
+		// The embedded tree mirrors the URL layout: js/menu.js → /static/js/menu.js
+		urlPath := urlPrefix + "/" + strings.TrimPrefix(path, "/")
 
 		s.mu.Lock()
 		s.hashes[urlPath] = shortHash
